@@ -15,6 +15,7 @@ constexpr int WINDOW_SCALE = 4;
 static uint32_t framebuffer[WIDTH * HEIGHT];
 
 bool put_pixel(int x, int y, uint32_t color);
+void clear(uint32_t color);
 
 int main() {
   if (!SDL_Init(SDL_INIT_VIDEO)) {
@@ -38,6 +39,10 @@ int main() {
     return EXIT_FAILURE;
   }
 
+  if (!SDL_SetRenderVSync(renderer, 1)) {
+    fprintf(stderr, "Could not enable VSync: %s\n", SDL_GetError());
+  }
+
   SDL_Texture *texture =
       SDL_CreateTexture(renderer, SDL_PIXELFORMAT_XRGB8888,
                         SDL_TEXTUREACCESS_STREAMING, WIDTH, HEIGHT);
@@ -55,6 +60,7 @@ int main() {
 
   bool is_running = true;
   int exit_code = EXIT_SUCCESS;
+  int frame_count = 0;
 
   while (is_running) {
     while (SDL_PollEvent(&event)) {
@@ -63,11 +69,11 @@ int main() {
       }
     }
 
-    if (!put_pixel(WIDTH / 2, HEIGHT / 2, 0x00FF00)) {
-      fprintf(stderr, "Failed to put pixel at (10, 10)\n");
-      exit_code = EXIT_FAILURE;
-      goto cleanup;
-    }
+    clear(0x000000);
+
+    int x = frame_count;
+    int y = HEIGHT / 2;
+    (void)put_pixel(x, y, 0xEE4B2B);
 
     const int pitch = WIDTH * (int)sizeof framebuffer[0];
 
@@ -80,6 +86,8 @@ int main() {
     SDL_RenderClear(renderer);
     SDL_RenderTexture(renderer, texture, nullptr, nullptr);
     SDL_RenderPresent(renderer);
+
+    frame_count += 1;
   }
 
 cleanup:
@@ -97,4 +105,10 @@ bool put_pixel(int x, int y, uint32_t color) {
 
   framebuffer[y * WIDTH + x] = color;
   return true;
+}
+
+void clear(uint32_t color) {
+  for (int i = 0; i < WIDTH * HEIGHT; i++) {
+    framebuffer[i] = color;
+  }
 }
