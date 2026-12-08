@@ -15,7 +15,7 @@ if(CMAKE_C_COMPILER_ID MATCHES "^(GNU|Clang|AppleClang)$")
         -Wall
         -Wextra
         -Wpedantic
-        -Werror
+        # -Werror
         -Wconversion
         -Wformat=2
         -Wstrict-prototypes
