@@ -15,13 +15,15 @@ static void clear(uint32_t *pixels, uint32_t color) {
   }
 }
 
-void animation_draw(uint32_t pixels[static WIDTH * HEIGHT], uint64_t elapsed_ms) {
-  // Move one column every 18 ms and wrap to column 0 at the right edge.
-  constexpr uint64_t MS_PER_PIXEL = 18;
-  const uint64_t steps = elapsed_ms / MS_PER_PIXEL;
-  const int x = (steps % WIDTH);
-  const int y = HEIGHT / 2;
+void animation_draw(uint32_t pixels[static WIDTH * HEIGHT],
+                    uint64_t elapsed_ms) {
 
-  clear(pixels, 0x000000u);
-  (void)put_pixel(pixels, x, y, 0xEE4B2Bu);
+  for (int y = 0; y < FIRE_HEIGHT; y++) {
+    const int intensity = y * FIRE_PALETTE_SIZE / FIRE_HEIGHT;
+
+    for (int x = 0; x < FIRE_WIDTH; x++) {
+      fire_pixels[FIRE_WIDTH * y + x] = (uint8_t)intensity;
+      (void)put_pixel(pixels, x, y, fire_palette[intensity]);
+    }
+  }
 }
