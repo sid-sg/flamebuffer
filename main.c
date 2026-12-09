@@ -1,3 +1,5 @@
+#include "animation.h"
+
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_pixels.h>
@@ -8,14 +10,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-constexpr int WIDTH = 320;
-constexpr int HEIGHT = 240;
 constexpr int WINDOW_SCALE = 4;
 
 static uint32_t framebuffer[WIDTH * HEIGHT];
-
-bool put_pixel(int x, int y, uint32_t color);
-void clear(uint32_t color);
 
 int main() {
   if (!SDL_Init(SDL_INIT_VIDEO)) {
@@ -60,7 +57,7 @@ int main() {
 
   bool is_running = true;
   int exit_code = EXIT_SUCCESS;
-  int frame_count = 0;
+  const uint64_t start_ms = SDL_GetTicks();
 
   while (is_running) {
     while (SDL_PollEvent(&event)) {
@@ -69,11 +66,7 @@ int main() {
       }
     }
 
-    clear(0x000000);
-
-    int x = frame_count;
-    int y = HEIGHT / 2;
-    (void)put_pixel(x, y, 0xEE4B2B);
+    animation_draw(framebuffer, SDL_GetTicks() - start_ms);
 
     const int pitch = WIDTH * (int)sizeof framebuffer[0];
 
@@ -86,8 +79,6 @@ int main() {
     SDL_RenderClear(renderer);
     SDL_RenderTexture(renderer, texture, nullptr, nullptr);
     SDL_RenderPresent(renderer);
-
-    frame_count += 1;
   }
 
 cleanup:
@@ -96,19 +87,4 @@ cleanup:
   SDL_DestroyWindow(window);
   SDL_Quit();
   return exit_code;
-}
-
-bool put_pixel(int x, int y, uint32_t color) {
-  if (x < 0 || y < 0 || x >= WIDTH || y >= HEIGHT) {
-    return false;
-  }
-
-  framebuffer[y * WIDTH + x] = color;
-  return true;
-}
-
-void clear(uint32_t color) {
-  for (int i = 0; i < WIDTH * HEIGHT; i++) {
-    framebuffer[i] = color;
-  }
 }
