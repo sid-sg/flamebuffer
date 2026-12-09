@@ -1,6 +1,6 @@
 # flamebuffer
 
-A C project for exploring framebuffer graphics, starting with SDL3 and a flame animation. A Linux DRM/KMS implementation is planned for later.
+A C project for exploring framebuffer graphics, starting with SDL3 and a flame animation. A native Linux implementation for Wayland is planned for later.
 
 ## Dependencies
 

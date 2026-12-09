@@ -10,7 +10,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-constexpr int WINDOW_SCALE = 4;
+constexpr int WINDOW_SCALE = 3;
 
 static uint32_t framebuffer[WIDTH * HEIGHT];
 
