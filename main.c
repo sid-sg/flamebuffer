@@ -55,6 +55,9 @@ int main() {
 
   SDL_Event event;
 
+  // bottom fire row with maximum intensity as the source
+  animation_init();
+
   bool is_running = true;
   int exit_code = EXIT_SUCCESS;
   const uint64_t start_ms = SDL_GetTicks();
