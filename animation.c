@@ -1,5 +1,6 @@
 #include "animation.h"
 #include <stdint.h>
+#include <stdlib.h>
 
 static bool put_pixel(uint32_t *pixels, int x, int y, uint32_t color) {
   if (x < 0 || y < 0 || x >= WIDTH || y >= HEIGHT) {
@@ -30,8 +31,9 @@ void animation_draw(uint32_t pixels[static WIDTH * HEIGHT],
       for (int x = 0; x < FIRE_WIDTH; x++) {
         const int current = y * FIRE_WIDTH + x;
         const int below = (y + 1) * FIRE_WIDTH + x;
+        uint8_t cooling = (uint8_t)rand()%2;
 
-        fire_pixels[current] = (fire_pixels[below] > 0) ? fire_pixels[below] - 1 : 0;
+        fire_pixels[current] = (fire_pixels[below] > 0) ? fire_pixels[below] - cooling : 0;
       }
     }
 
