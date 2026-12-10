@@ -1,6 +1,8 @@
 # flamebuffer
 
-A C project for exploring framebuffer graphics, starting with SDL3 and a flame animation. A native Linux implementation for Wayland is planned for later.
+Doom fire animation in SDL3 & C23 using CPU pixel buffer.  A native Wayland backend is planned.
+<img width="951" height="720" alt="image" src="https://github.com/user-attachments/assets/68b90cdc-76a2-436a-98a3-d8788b6426bc" />
+
 
 ## Dependencies
 
