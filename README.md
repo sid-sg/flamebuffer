@@ -6,18 +6,34 @@ Doom fire animation in SDL3 & C23 using CPU pixel buffer.  A native Wayland back
 
 ## Dependencies
 
-You need CMake 3.21 or newer, a C23-capable C compiler, and SDL3 development files. On Fedora, install them with:
+You need CMake 3.21 or newer, a C23-capable C compiler, and the development files for SDL3 and X11. On Fedora, install them with:
 
 ```sh
-sudo dnf install cmake clang SDL3-devel
+sudo dnf install cmake clang SDL3-devel libX11-devel
 ```
 
 ## Build and run
 
-From the repository root:
+Run these commands from the repository root. Each implementation has its own CMake project and build directory.
+
+### SDL3 
 
 ```sh
-cmake -S . -B build -DCMAKE_C_COMPILER=clang -DCMAKE_BUILD_TYPE=Debug
-cmake --build build
-./build/flamebuffer
+cmake -S SDL3 -B build/sdl3 -DCMAKE_C_COMPILER=clang -DCMAKE_BUILD_TYPE=Debug
+cmake --build build/sdl3
+./build/sdl3/flamebuffer
 ```
+
+### X11
+
+```sh
+cmake -S X11 -B build/x11 -DCMAKE_C_COMPILER=clang -DCMAKE_BUILD_TYPE=Debug
+cmake --build build/x11
+./build/x11/flamebuffer
+```
+
+## References
+
+- [Doom fire using SDL3 on YouTube](https://www.youtube.com/watch?v=wDWKUvTKCaw)
+- [How DOOM fire was done — Fabien Sanglard](https://fabiensanglard.net/doom_fire_psx/)
+- [Simple X11 GUI on YouTube](https://www.youtube.com/watch?v=d2E7ryHCK08)
