@@ -1,0 +1,9 @@
+If:
+  PathMatch: SDL3/.*
+CompileFlags:
+  CompilationDatabase: build/sdl3
+---
+If:
+  PathMatch: X11/.*
+CompileFlags:
+  CompilationDatabase: build/x11
