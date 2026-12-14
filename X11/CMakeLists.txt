@@ -7,7 +7,7 @@ set(CMAKE_C_EXTENSIONS OFF)
 
 find_package(X11 REQUIRED)
 
-add_executable(flamebuffer main.c)
+add_executable(flamebuffer main.c animation.c)
 target_link_libraries(flamebuffer PRIVATE X11::X11)
 
 if(CMAKE_C_COMPILER_ID MATCHES "^(GNU|Clang|AppleClang)$")

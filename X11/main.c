@@ -1,3 +1,5 @@
+#define _POSIX_C_SOURCE 200809L
+
 #include <X11/X.h>
 #include <X11/Xatom.h>
 #include <X11/Xlib.h>
@@ -5,68 +7,22 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <time.h>
 #include <unistd.h>
+
+#include "animation.h"
 
 unsigned char title_text[] = "flamebuffer";
 
-enum { WIDTH = 320, HEIGHT = 240 };
-enum { FIRE_WIDTH = WIDTH, FIRE_HEIGHT = HEIGHT, FIRE_PALETTE_SIZE = 37 };
-
 constexpr int WINDOW_SCALE = 1;
 
-static uint8_t fire_pixels[FIRE_WIDTH * FIRE_HEIGHT] = {0};
-
-static constexpr uint32_t fire_palette[FIRE_PALETTE_SIZE] = {
-    0x000000, 0x1F0707, 0x2F0F07, 0x470F07, 0x571707, 0x671F07, 0x771F07,
-    0x8F2707, 0x9F2F07, 0xAF3F07, 0xBF4707, 0xC74707, 0xD74F07, 0xDF5707,
-    0xDF5707, 0xD75F07, 0xD75F07, 0xD7670F, 0xD76F0F, 0xD7770F, 0xD77F0F,
-    0xDF8717, 0xDF8F17, 0xDF971F, 0xE79F1F, 0xE7A727, 0xEFAF2F, 0xEFB737,
-    0xF7BF3F, 0xF7C747, 0xF7CF57, 0xFFD767, 0xFFDF7F, 0xFFE79F, 0xFFEFBF,
-    0xFFF7DF, 0xFFFFFF};
-
-void fire_set_source(int intensity) {
-  for (int x = 0; x < FIRE_WIDTH; x++) {
-    fire_pixels[(FIRE_HEIGHT - 1) * FIRE_WIDTH + x] = (uint8_t)intensity;
+uint64_t get_ticks_ms() {
+  struct timespec ts;
+  if (clock_gettime(CLOCK_MONOTONIC, &ts) == -1) {
+    perror("clock_gettime");
+    exit(EXIT_FAILURE);
   }
-}
-
-void fire_update() {
-  for (int y = 1; y < FIRE_HEIGHT; y++) {
-    for (int x = 0; x < FIRE_WIDTH; x++) {
-      const int r = rand() % 4;
-      const int dest_x = x + 1 - r;
-      if (dest_x < 0 || dest_x >= FIRE_WIDTH) {
-        continue;
-      }
-
-      const int source = y * FIRE_WIDTH + x;
-      const int dest = (y - 1) * FIRE_WIDTH + dest_x;
-      const int heat = fire_pixels[source];
-      const int cooling = r % 2;
-
-      fire_pixels[dest] = (uint8_t)(heat > cooling ? heat - cooling : 0);
-    }
-  }
-}
-
-void fire_render(XImage *image) {
-  for (int y = 0; y < HEIGHT; y++) {
-    for (int x = 0; x < WIDTH; x++) {
-      uint8_t heat = fire_pixels[y * FIRE_WIDTH + x];
-      uint32_t color = fire_palette[heat];
-
-      XPutPixel(image, x, y, color);
-    }
-  }
-}
-
-void animation_draw(XImage *image) {
-  int source_heat = FIRE_PALETTE_SIZE - 1;
-  fire_set_source(source_heat);
-
-  fire_update();
-
-  fire_render(image);
+  return (uint64_t)ts.tv_sec * 1000 + (uint64_t)ts.tv_nsec / 1000000;
 }
 
 int main() {
@@ -98,8 +54,6 @@ int main() {
 
   XMapWindow(display, window);
 
-  XSelectInput(display, window, KeyPressMask);
-
   int screen = DefaultScreen(display);
   Visual *visual = DefaultVisual(display, screen);
   int depth = DefaultDepth(display, screen);
@@ -123,10 +77,11 @@ int main() {
 
   GC gc = DefaultGC(display, screen);
 
+  const uint64_t start_ms = get_ticks_ms();
+
   bool is_running = true;
 
   while (is_running) {
-
     while (XPending(display) > 0) {
       XNextEvent(display, &event);
 
@@ -138,21 +93,19 @@ int main() {
         }
         break;
       }
-      case KeyPress: {
-        printf("some key has been pressed\n");
-        break;
-      }
       }
     }
 
-    animation_draw(image);
+    animation_draw(image, get_ticks_ms() - start_ms);
 
     XPutImage(display, window, gc, image, 0, 0, 0, 0, WIDTH, HEIGHT);
     XFlush(display);
   }
 
 cleanup:
-  XDestroyImage(image);
+  if (image) {
+    XDestroyImage(image);
+  }
   XDestroyWindow(display, window);
   XCloseDisplay(display);
 
