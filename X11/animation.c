@@ -3,6 +3,8 @@
 #include <X11/Xutil.h>
 #include <stdlib.h>
 
+static uint8_t fire_pixels[FIRE_WIDTH * FIRE_HEIGHT] = {0};
+
 void fire_set_source(int intensity) {
   for (int x = 0; x < FIRE_WIDTH; x++) {
     fire_pixels[(FIRE_HEIGHT - 1) * FIRE_WIDTH + x] = (uint8_t)intensity;

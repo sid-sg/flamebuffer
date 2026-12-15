@@ -2,6 +2,8 @@
 #include <stdint.h>
 #include <stdlib.h>
 
+static uint8_t fire_pixels[FIRE_WIDTH * FIRE_HEIGHT] = {0};
+
 static bool put_pixel(uint32_t *pixels, int x, int y, uint32_t color) {
   if (x < 0 || y < 0 || x >= WIDTH || y >= HEIGHT) {
     return false;
