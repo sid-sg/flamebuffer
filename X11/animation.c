@@ -30,25 +30,39 @@ void fire_update() {
   }
 }
 
-void fire_render(XImage *image) {
-  for (int y = 0; y < HEIGHT; y++) {
-    for (int x = 0; x < WIDTH; x++) {
-      uint8_t heat = fire_pixels[y * FIRE_WIDTH + x];
-      uint32_t color = fire_palette[heat];
+/* Derivation of nearest-neighbor formulas
 
-      XPutPixel(image, x, y, color);
+ x_source: original image x-axis
+ x_destination: scaled image x-axis
+
+ scale_factor: new_dimension / original_dimension (like 2x, 3x)
+ scale_factor = width_destination / width_source
+ inverse_scale_factor = width_source / width_destination
+
+
+ x_source * scale_factor = x_destination
+ x_source = x_destination / scale_factor
+ x_source = x_destination * inverse_scale_factor
+ x_source = x_destinaiton * width_source / width_destination
+
+ similarly,
+ y_source = y_destinaiton * height_source / height_destination
+ */
+void fire_render(XImage *image) {
+  for (int dst_y = 0; dst_y < image->height; dst_y++) {
+    const int src_y = dst_y * FIRE_HEIGHT / image->height;
+
+    for (int dst_x = 0; dst_x < image->width; dst_x++) {
+      const int src_x = dst_x * FIRE_WIDTH / image->width;
+
+      const uint8_t heat = fire_pixels[src_y * FIRE_WIDTH + src_x];
+
+      XPutPixel(image, dst_x, dst_y, fire_palette[heat]);
     }
   }
 }
 
 void animation_draw(XImage *image, uint64_t elapsed_ms) {
-  //   int source_heat = FIRE_PALETTE_SIZE - 1;
-  //   fire_set_source(source_heat);
-  //
-  //   fire_update();
-  //
-  //   fire_render(image);
-
   constexpr uint64_t RISE_INTERVAL_MS = 24;
   constexpr uint64_t HOLD_INTERVAL_MS = 16;
   constexpr uint64_t FADE_INTERVAL_MS = 25;

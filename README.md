@@ -37,3 +37,4 @@ cmake --build build/x11
 - [How DOOM fire was done — Fabien Sanglard](https://fabiensanglard.net/doom_fire_psx/)
 - [X11 App in C with Xlib on YouTube](https://www.youtube.com/watch?v=764fnfEb1_c)
 - [Xlib Manual](https://tronche.com/gui/x/xlib/)
+- [Nearest Neighbour Interpolation](https://kwojcicki.github.io/blog/NEAREST-NEIGHBOUR)

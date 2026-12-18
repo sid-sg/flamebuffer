@@ -3,8 +3,7 @@
 #include <X11/Xlib.h>
 #include <stdint.h>
 
-enum { WIDTH = 320, HEIGHT = 240 };
-enum { FIRE_WIDTH = WIDTH, FIRE_HEIGHT = HEIGHT, FIRE_PALETTE_SIZE = 37 };
+enum { FIRE_WIDTH = 320, FIRE_HEIGHT = 240, FIRE_PALETTE_SIZE = 37 };
 
 static constexpr uint32_t fire_palette[FIRE_PALETTE_SIZE] = {
     0x000000, 0x1F0707, 0x2F0F07, 0x470F07, 0x571707, 0x671F07, 0x771F07,
@@ -17,5 +16,5 @@ static constexpr uint32_t fire_palette[FIRE_PALETTE_SIZE] = {
 void fire_set_source(int intensity);
 
 void fire_update();
-void fire_render(XImage *image);
+void fire_render(XImage *image); // Render with nearest-neighbor interpolation
 void animation_draw(XImage *image, uint64_t elapsed_ms);

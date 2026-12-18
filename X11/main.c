@@ -14,7 +14,11 @@
 
 unsigned char title_text[] = "flamebuffer";
 
-constexpr int WINDOW_SCALE = 1;
+enum {
+  WINDOW_SCALE = 3,
+  WINDOW_WIDTH = FIRE_WIDTH * WINDOW_SCALE,
+  WINDOW_HEIGHT = FIRE_HEIGHT * WINDOW_SCALE,
+};
 
 uint64_t get_ticks_ms() {
   struct timespec ts;
@@ -34,9 +38,9 @@ int main() {
     return EXIT_FAILURE;
   }
 
-  Window window = XCreateSimpleWindow(display, XDefaultRootWindow(display), 0,
-                                      0, WIDTH * WINDOW_SCALE,
-                                      HEIGHT * WINDOW_SCALE, 0, 0, 0x00000000);
+  Window window =
+      XCreateSimpleWindow(display, XDefaultRootWindow(display), 0, 0,
+                          WINDOW_WIDTH, WINDOW_HEIGHT, 0, 0, 0x00000000);
   XTextProperty title = {
       .value = title_text,
       .encoding = XA_STRING,
@@ -58,17 +62,17 @@ int main() {
   Visual *visual = DefaultVisual(display, screen);
   int depth = DefaultDepth(display, screen);
 
-  const int bytes_per_line = FIRE_WIDTH * 4;
+  const int bytes_per_line = WINDOW_WIDTH * 4;
 
   XImage *image =
       XCreateImage(display, visual, (unsigned int)depth, ZPixmap, 0, nullptr,
-                   FIRE_WIDTH, FIRE_HEIGHT, 32, bytes_per_line);
+                   WINDOW_WIDTH, WINDOW_HEIGHT, 32, bytes_per_line);
   if (!image) {
     fprintf(stderr, "Could not create XImage\n");
     goto cleanup;
   }
 
-  image->data = calloc(FIRE_HEIGHT, (size_t)bytes_per_line);
+  image->data = calloc(WINDOW_HEIGHT, (size_t)image->bytes_per_line);
   if (!image->data) {
     fprintf(stderr, "Could not allocate image pixels\n");
     XDestroyImage(image);
@@ -98,7 +102,8 @@ int main() {
 
     animation_draw(image, get_ticks_ms() - start_ms);
 
-    XPutImage(display, window, gc, image, 0, 0, 0, 0, WIDTH, HEIGHT);
+    XPutImage(display, window, gc, image, 0, 0, 0, 0, WINDOW_WIDTH,
+              WINDOW_HEIGHT);
     XFlush(display);
   }
 
