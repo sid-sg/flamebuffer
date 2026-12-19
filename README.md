@@ -1,21 +1,19 @@
 # flamebuffer
 
-Doom fire animation in SDL3 & C23 using CPU pixel buffer. A native Wayland backend is planned.
+Doom fire animation in SDL3 and X11 using CPU rendering with C23.
 <img width="320" height="240" alt="flamebuffer-20fps" src="https://github.com/user-attachments/assets/abfc3bf5-6ac4-41c1-9f9a-91fb701becc6" />
-
-## Dependencies
-
-You need CMake 3.21 or newer, a C23-capable C compiler, and the development files for SDL3 and X11. On Fedora, install them with:
-
-```sh
-sudo dnf install cmake clang SDL3-devel libX11-devel
-```
 
 ## Build and run
 
-Run these commands from the repository root. Each implementation has its own CMake project and build directory.
+Each backend requires CMake 3.21 or newer and a C23-capable compiler. Install the dependencies for the backend you want to build, then run its build commands from the repository root.
 
 ### SDL3
+
+On Fedora, install the SDL3 build dependencies.
+
+```sh
+sudo dnf install cmake clang SDL3-devel
+```
 
 ```sh
 cmake -S SDL3 -B build/sdl3 -DCMAKE_C_COMPILER=clang -DCMAKE_BUILD_TYPE=Debug
@@ -25,11 +23,33 @@ cmake --build build/sdl3
 
 ### X11
 
+On Fedora, install the X11 build dependencies.
+
+```sh
+sudo dnf install cmake clang libX11-devel
+```
+
 ```sh
 cmake -S X11 -B build/x11 -DCMAKE_C_COMPILER=clang -DCMAKE_BUILD_TYPE=Debug
 cmake --build build/x11
 ./build/x11/flamebuffer
 ```
+
+### Wayland
+
+On Fedora, install the Wayland client development files and `pkg-config`:
+
+```sh
+sudo dnf install cmake clang wayland-devel pkgconf-pkg-config
+```
+
+```sh
+cmake -S wayland -B build/wayland -DCMAKE_C_COMPILER=clang -DCMAKE_BUILD_TYPE=Debug
+cmake --build build/wayland
+./build/wayland/flamebuffer
+```
+
+Run it from a Wayland session. The backend currently checks that it can connect to the compositor, prints `Connection established!`, and exits.
 
 ## References
 
