@@ -1,4 +1,4 @@
-# flamebuffer
+<h1 align="center">flamebuffer</h1>
 
 <p align="center">
 <img width="320" height="240" alt="flamebuffer-20fps" src="https://github.com/user-attachments/assets/abfc3bf5-6ac4-41c1-9f9a-91fb701becc6" />
@@ -61,3 +61,4 @@ Run it from a Wayland session. The backend currently checks that it can connect 
 - [X11 App in C with Xlib on YouTube](https://www.youtube.com/watch?v=764fnfEb1_c)
 - [Xlib Manual](https://tronche.com/gui/x/xlib/)
 - [Nearest Neighbour Interpolation](https://kwojcicki.github.io/blog/NEAREST-NEIGHBOUR)
+- [Wayland Book](https://wayland-book.com/)
