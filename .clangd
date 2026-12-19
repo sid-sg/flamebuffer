@@ -7,3 +7,8 @@ If:
   PathMatch: X11/.*
 CompileFlags:
   CompilationDatabase: build/x11
+---
+If:
+  PathMatch: wayland/.*
+CompileFlags:
+  CompilationDatabase: build/wayland
