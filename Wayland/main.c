@@ -1,3 +1,5 @@
+#include "shm.h"
+
 #include <stdio.h>
 #include <string.h>
 #include <wayland-client.h>
@@ -6,7 +8,8 @@ struct client_state {
   /* Globals */
   struct wl_display *wl_display;
   struct wl_registry *wl_registry;
-  struct wl_compositor *compositor;
+  struct wl_compositor *wl_compositor;
+  struct wl_shm *wl_shm;
 
   /* Objects */
   struct wl_surface *wl_surface;
@@ -17,16 +20,25 @@ static void registry_global(void *data, struct wl_registry *wl_registry,
                             uint32_t version) {
   struct client_state *state = data;
 
-  // check if interface is "wl_compositor"
   if (strcmp(interface, wl_compositor_interface.name) == 0) {
-    constexpr uint32_t SUPPORTED_COMPOSITOR_VERSION = 6;
 
-    const uint32_t bind_version = version < SUPPORTED_COMPOSITOR_VERSION
-                                      ? version
-                                      : SUPPORTED_COMPOSITOR_VERSION;
+    constexpr uint32_t SUPPORTED_VERSION = 6;
 
-    state->compositor = wl_registry_bind(
+    const uint32_t bind_version =
+        version < SUPPORTED_VERSION ? version : SUPPORTED_VERSION;
+
+    state->wl_compositor = wl_registry_bind(
         wl_registry, name, &wl_compositor_interface, bind_version);
+
+  } else if (strcmp(interface, wl_shm_interface.name) == 0) {
+
+    constexpr uint32_t SUPPORTED_VERSION = 2;
+
+    const uint32_t bind_version =
+        version < SUPPORTED_VERSION ? version : SUPPORTED_VERSION;
+
+    state->wl_shm =
+        wl_registry_bind(wl_registry, name, &wl_shm_interface, bind_version);
   }
 }
 
@@ -60,7 +72,7 @@ int main() {
 
   wl_display_roundtrip(state.wl_display);
 
-  state.wl_surface = wl_compositor_create_surface(state.compositor);
+  state.wl_surface = wl_compositor_create_surface(state.wl_compositor);
 
   while (wl_display_dispatch(state.wl_display) != -1) {
     /* This space deliberately left blank */

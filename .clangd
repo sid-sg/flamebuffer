@@ -9,6 +9,6 @@ CompileFlags:
   CompilationDatabase: build/x11
 ---
 If:
-  PathMatch: wayland/.*
+  PathMatch: Wayland/.*
 CompileFlags:
   CompilationDatabase: build/wayland

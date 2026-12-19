@@ -8,7 +8,7 @@ set(CMAKE_C_EXTENSIONS OFF)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(WAYLAND_CLIENT REQUIRED IMPORTED_TARGET wayland-client)
 
-add_executable(flamebuffer main.c)
+add_executable(flamebuffer main.c shm.c)
 target_link_libraries(flamebuffer PRIVATE PkgConfig::WAYLAND_CLIENT)
 
 if(CMAKE_C_COMPILER_ID MATCHES "^(GNU|Clang|AppleClang)$")

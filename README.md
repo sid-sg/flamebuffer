@@ -4,7 +4,7 @@
 <img width="320" height="240" alt="flamebuffer-20fps" src="https://github.com/user-attachments/assets/abfc3bf5-6ac4-41c1-9f9a-91fb701becc6" />
 </p>
 
-<p align="center">Doom fire animation in SDL3 and X11 using CPU rendering with C23.</p>
+<p align="center">Doom fire animation in SDL3, X11 and Wayland using CPU rendering with C23.</p>
 
 ## Build and run
 
@@ -47,12 +47,10 @@ sudo dnf install cmake clang wayland-devel pkgconf-pkg-config
 ```
 
 ```sh
-cmake -S wayland -B build/wayland -DCMAKE_C_COMPILER=clang -DCMAKE_BUILD_TYPE=Debug
+cmake -S Wayland -B build/wayland -DCMAKE_C_COMPILER=clang -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 cmake --build build/wayland
 ./build/wayland/flamebuffer
 ```
-
-Run it from a Wayland session. The backend currently checks that it can connect to the compositor, prints `Connection established!`, and exits.
 
 ## References
 
