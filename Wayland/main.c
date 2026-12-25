@@ -1,10 +1,14 @@
+#include "animation.h"
 #include "shm.h"
 #include "xdg-shell-client-protocol.h"
 
+#include <stddef.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <wayland-client-protocol.h>
+#include <sys/mman.h>
+#include <unistd.h>
 #include <wayland-client.h>
 
 struct client_state {
@@ -18,6 +22,94 @@ struct client_state {
   /* Objects */
   struct wl_surface *wl_surface;
   struct xdg_surface *xdg_surface;
+  struct xdg_toplevel *xdg_toplevel;
+};
+
+static void wl_buffer_release(void *data, struct wl_buffer *wl_buffer) {
+  /* Sent by the compositor when it's no longer using this buffer */
+  wl_buffer_destroy(wl_buffer);
+}
+
+static const struct wl_buffer_listener wl_buffer_listener = {
+    .release = wl_buffer_release,
+};
+
+static struct wl_buffer *draw_frame(struct client_state *state) {
+  int stride = FIRE_WIDTH * 4;
+  int size = stride * FIRE_HEIGHT;
+
+  int fd = allocate_shm_file((size_t)size);
+  if (fd == -1) {
+    return nullptr;
+  }
+
+  // client-side mmap
+  uint32_t *data =
+      mmap(nullptr, (size_t)size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+  if (data == MAP_FAILED) {
+    close(fd);
+    return nullptr;
+  }
+
+  // compositor-side mmap
+  struct wl_shm_pool *pool = wl_shm_create_pool(state->wl_shm, fd, size);
+  if (!pool) {
+    close(fd);
+    munmap(data, (size_t)size);
+    return nullptr;
+  }
+
+  struct wl_buffer *buffer = wl_shm_pool_create_buffer(
+      pool, 0, FIRE_WIDTH, FIRE_HEIGHT, stride, WL_SHM_FORMAT_XRGB8888);
+
+  wl_shm_pool_destroy(pool);
+  close(fd);
+
+  if (!buffer) {
+    munmap(data, (size_t)size);
+    return nullptr;
+  }
+
+  // todo: drawing logic here
+
+  // checkboard example from wayland book
+  for (int y = 0; y < FIRE_HEIGHT; ++y) {
+    for (int x = 0; x < FIRE_WIDTH; ++x) {
+      if ((x + y / 8 * 8) % 16 < 8)
+        data[y * FIRE_WIDTH + x] = 0xFF666666;
+      else
+        data[y * FIRE_WIDTH + x] = 0xFFEEEEEE;
+    }
+  }
+
+  munmap(data, (size_t)size);
+
+  if (wl_buffer_add_listener(buffer, &wl_buffer_listener, nullptr) < 0) {
+    wl_buffer_destroy(buffer);
+    munmap(data, (size_t)size);
+    return nullptr;
+  }
+
+  return buffer;
+}
+
+static void xdg_surface_configure(void *data, struct xdg_surface *xdg_surface,
+                                  uint32_t serial) {
+  struct client_state *state = data;
+  xdg_surface_ack_configure(xdg_surface, serial);
+
+  struct wl_buffer *buffer = draw_frame(state);
+  if (!buffer) {
+    fprintf(stderr, "Failed to create frame buffer.\n");
+    return;
+  }
+
+  wl_surface_attach(state->wl_surface, buffer, 0, 0);
+  wl_surface_commit(state->wl_surface);
+}
+
+static const struct xdg_surface_listener xdg_surface_listener = {
+    .configure = xdg_surface_configure,
 };
 
 static void wm_base_ping(void *, struct xdg_wm_base *wm_base, uint32_t serial) {
@@ -124,6 +216,22 @@ int main() {
     goto cleanup;
   }
 
+  if (xdg_surface_add_listener(state.xdg_surface, &xdg_surface_listener,
+                               &state) < 0) {
+    fprintf(stderr, "Failed to add xdg_surface listener.\n");
+    goto cleanup;
+  }
+
+  state.xdg_toplevel = xdg_surface_get_toplevel(state.xdg_surface);
+  if (!state.xdg_toplevel) {
+    fprintf(stderr, "Failed to create xdg_toplevel.\n");
+    goto cleanup;
+  }
+
+  xdg_toplevel_set_title(state.xdg_toplevel, "flamebuffer");
+
+  wl_surface_commit(state.wl_surface);
+
   while (wl_display_dispatch(state.wl_display) != -1) {
     /* This space deliberately left blank */
   }
@@ -131,6 +239,9 @@ int main() {
   fprintf(stderr, "Wayland event dispatch failed.\n");
 
 cleanup:
+  if (state.xdg_toplevel) {
+    xdg_toplevel_destroy(state.xdg_toplevel);
+  }
   if (state.xdg_surface) {
     xdg_surface_destroy(state.xdg_surface);
   }
