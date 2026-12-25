@@ -24,6 +24,12 @@ uint64_t get_ticks_ms() {
   return (uint64_t)ts.tv_sec * 1000 + (uint64_t)ts.tv_nsec / 1000000;
 }
 
+struct framebuffer {
+  struct wl_buffer *wl_buffer;
+  uint32_t *pixels;
+  size_t size;
+};
+
 struct client_state {
   /* Globals */
   struct wl_display *wl_display;
@@ -40,7 +46,11 @@ struct client_state {
 
 static void wl_buffer_release(void *data, struct wl_buffer *wl_buffer) {
   /* Sent by the compositor when it's no longer using this buffer */
+  struct framebuffer *framebuffer = data;
+
   wl_buffer_destroy(wl_buffer);
+  munmap(framebuffer->pixels, framebuffer->size);
+  free(framebuffer);
 }
 
 static const struct wl_buffer_listener wl_buffer_listener = {
@@ -83,15 +93,26 @@ static struct wl_buffer *draw_frame(struct client_state *state) {
     return nullptr;
   }
 
-  animation_draw(data, 0);
-
-  if (wl_buffer_add_listener(buffer, &wl_buffer_listener, nullptr) < 0) {
+  struct framebuffer *framebuffer = malloc(sizeof *framebuffer);
+  if (!framebuffer) {
     wl_buffer_destroy(buffer);
     munmap(data, (size_t)size);
     return nullptr;
   }
 
-  munmap(data, (size_t)size);
+  framebuffer->wl_buffer = buffer;
+  framebuffer->pixels = data;
+  framebuffer->size = (size_t)size;
+
+  animation_draw(data, 0);
+
+  if (wl_buffer_add_listener(buffer, &wl_buffer_listener, framebuffer) < 0) {
+    wl_buffer_destroy(buffer);
+    munmap(data, (size_t)size);
+    free(framebuffer);
+    return nullptr;
+  }
+
   return buffer;
 }
 
