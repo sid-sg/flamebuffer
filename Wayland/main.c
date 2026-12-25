@@ -42,6 +42,9 @@ struct client_state {
   struct wl_surface *wl_surface;
   struct xdg_surface *xdg_surface;
   struct xdg_toplevel *xdg_toplevel;
+
+  /* Other */
+  uint64_t start_ms;
 };
 
 static void wl_buffer_release(void *data, struct wl_buffer *wl_buffer) {
@@ -57,7 +60,8 @@ static const struct wl_buffer_listener wl_buffer_listener = {
     .release = wl_buffer_release,
 };
 
-static struct wl_buffer *draw_frame(struct client_state *state) {
+static struct wl_buffer *draw_frame(struct client_state *state,
+                                    uint64_t elapsed_ms) {
   const int stride = WINDOW_WIDTH * 4;
   const int size = stride * WINDOW_HEIGHT;
 
@@ -104,7 +108,7 @@ static struct wl_buffer *draw_frame(struct client_state *state) {
   framebuffer->pixels = data;
   framebuffer->size = (size_t)size;
 
-  animation_draw(data, 0);
+  animation_draw(data, elapsed_ms);
 
   if (wl_buffer_add_listener(buffer, &wl_buffer_listener, framebuffer) < 0) {
     wl_buffer_destroy(buffer);
@@ -121,7 +125,8 @@ static void xdg_surface_configure(void *data, struct xdg_surface *xdg_surface,
   struct client_state *state = data;
   xdg_surface_ack_configure(xdg_surface, serial);
 
-  struct wl_buffer *buffer = draw_frame(state);
+  const uint64_t elapsed_ms = get_ticks_ms() - state->start_ms;
+  struct wl_buffer *buffer = draw_frame(state, elapsed_ms);
   if (!buffer) {
     fprintf(stderr, "Failed to create frame buffer.\n");
     return;
@@ -141,6 +146,42 @@ static void wm_base_ping(void *, struct xdg_wm_base *wm_base, uint32_t serial) {
 
 static const struct xdg_wm_base_listener wm_base_listener = {
     .ping = wm_base_ping,
+};
+
+static const struct wl_callback_listener wl_surface_frame_listener;
+
+static void wl_surface_frame_done(void *data, struct wl_callback *cb,
+                                  uint32_t) {
+  struct client_state *state = data;
+
+  /* Destroy this callback */
+  wl_callback_destroy(cb);
+
+  const uint64_t elapsed_ms = get_ticks_ms() - state->start_ms;
+
+  /* Request another frame */
+  cb = wl_surface_frame(state->wl_surface);
+  if (!cb) {
+    fprintf(stderr, "wl_surface_frame failed");
+  }
+  if (wl_callback_add_listener(cb, &wl_surface_frame_listener, state) < 0) {
+    fprintf(stderr, "failed adding wl_callback listener");
+  }
+
+  struct wl_buffer *buffer = draw_frame(state, elapsed_ms);
+  if (!buffer) {
+    fprintf(stderr, "Failed to create frame buffer.\n");
+    return;
+  }
+
+  /* Submit a frame for this event */
+  wl_surface_attach(state->wl_surface, buffer, 0, 0);
+  wl_surface_damage_buffer(state->wl_surface, 0, 0, INT32_MAX, INT32_MAX);
+  wl_surface_commit(state->wl_surface);
+}
+
+static const struct wl_callback_listener wl_surface_frame_listener = {
+    .done = wl_surface_frame_done,
 };
 
 static void registry_global(void *data, struct wl_registry *wl_registry,
@@ -254,6 +295,11 @@ int main() {
   xdg_toplevel_set_title(state.xdg_toplevel, "flamebuffer");
 
   wl_surface_commit(state.wl_surface);
+
+  struct wl_callback *cb = wl_surface_frame(state.wl_surface);
+  wl_callback_add_listener(cb, &wl_surface_frame_listener, &state);
+
+  state.start_ms = get_ticks_ms();
 
   while (wl_display_dispatch(state.wl_display) != -1) {
     /* This space deliberately left blank */
