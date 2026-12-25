@@ -12,4 +12,6 @@ static constexpr uint32_t fire_palette[FIRE_PALETTE_SIZE] = {
     0xF7BF3F, 0xF7C747, 0xF7CF57, 0xFFD767, 0xFFDF7F, 0xFFE79F, 0xFFEFBF,
     0xFFF7DF, 0xFFFFFF};
 
+void fire_set_source(int intensity);
+void fire_render(uint32_t *pixels);
 void animation_draw(uint32_t *pixels, uint64_t elapsed_ms);
