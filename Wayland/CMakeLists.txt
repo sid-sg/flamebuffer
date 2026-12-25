@@ -40,6 +40,7 @@ add_custom_command(
 add_executable(flamebuffer
     main.c
     shm.c
+    animation.c
     "${XDG_SHELL_SOURCE}"
     "${XDG_SHELL_HEADER}"
 )

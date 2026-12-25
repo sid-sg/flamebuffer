@@ -1,4 +1,7 @@
+#define _POSIX_C_SOURCE 200809L
+
 #include "animation.h"
+#include "common.h"
 #include "shm.h"
 #include "xdg-shell-client-protocol.h"
 
@@ -8,8 +11,18 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/mman.h>
+#include <time.h>
 #include <unistd.h>
 #include <wayland-client.h>
+
+uint64_t get_ticks_ms() {
+  struct timespec ts;
+  if (clock_gettime(CLOCK_MONOTONIC, &ts) == -1) {
+    perror("clock_gettime");
+    exit(EXIT_FAILURE);
+  }
+  return (uint64_t)ts.tv_sec * 1000 + (uint64_t)ts.tv_nsec / 1000000;
+}
 
 struct client_state {
   /* Globals */
@@ -35,8 +48,8 @@ static const struct wl_buffer_listener wl_buffer_listener = {
 };
 
 static struct wl_buffer *draw_frame(struct client_state *state) {
-  int stride = FIRE_WIDTH * 4;
-  int size = stride * FIRE_HEIGHT;
+  const int stride = WINDOW_WIDTH * 4;
+  const int size = stride * WINDOW_HEIGHT;
 
   int fd = allocate_shm_file((size_t)size);
   if (fd == -1) {
@@ -60,7 +73,7 @@ static struct wl_buffer *draw_frame(struct client_state *state) {
   }
 
   struct wl_buffer *buffer = wl_shm_pool_create_buffer(
-      pool, 0, FIRE_WIDTH, FIRE_HEIGHT, stride, WL_SHM_FORMAT_XRGB8888);
+      pool, 0, WINDOW_WIDTH, WINDOW_HEIGHT, stride, WL_SHM_FORMAT_XRGB8888);
 
   wl_shm_pool_destroy(pool);
   close(fd);
@@ -70,19 +83,7 @@ static struct wl_buffer *draw_frame(struct client_state *state) {
     return nullptr;
   }
 
-  // todo: drawing logic here
-
-  // checkboard example from wayland book
-  for (int y = 0; y < FIRE_HEIGHT; ++y) {
-    for (int x = 0; x < FIRE_WIDTH; ++x) {
-      if ((x + y / 8 * 8) % 16 < 8)
-        data[y * FIRE_WIDTH + x] = 0xFF666666;
-      else
-        data[y * FIRE_WIDTH + x] = 0xFFEEEEEE;
-    }
-  }
-
-  munmap(data, (size_t)size);
+  animation_draw(data, 0);
 
   if (wl_buffer_add_listener(buffer, &wl_buffer_listener, nullptr) < 0) {
     wl_buffer_destroy(buffer);
@@ -90,6 +91,7 @@ static struct wl_buffer *draw_frame(struct client_state *state) {
     return nullptr;
   }
 
+  munmap(data, (size_t)size);
   return buffer;
 }
 
