@@ -45,6 +45,7 @@ struct client_state {
 
   /* Other */
   uint64_t start_ms;
+  bool is_running;
 };
 
 static void wl_buffer_release(void *data, struct wl_buffer *wl_buffer) {
@@ -138,6 +139,27 @@ static void xdg_surface_configure(void *data, struct xdg_surface *xdg_surface,
 
 static const struct xdg_surface_listener xdg_surface_listener = {
     .configure = xdg_surface_configure,
+};
+
+static void xdg_toplevel_configure(void *, struct xdg_toplevel *, int32_t,
+                                   int32_t, struct wl_array *) {}
+
+static void xdg_toplevel_close(void *data, struct xdg_toplevel *) {
+  struct client_state *state = data;
+  state->is_running = false;
+}
+
+static void xdg_toplevel_configure_bounds(void *, struct xdg_toplevel *,
+                                          int32_t, int32_t) {}
+
+static void xdg_toplevel_wm_capabilities(void *, struct xdg_toplevel *,
+                                         struct wl_array *) {}
+
+static const struct xdg_toplevel_listener xdg_toplevel_listener = {
+    .configure = xdg_toplevel_configure,
+    .close = xdg_toplevel_close,
+    .configure_bounds = xdg_toplevel_configure_bounds,
+    .wm_capabilities = xdg_toplevel_wm_capabilities,
 };
 
 static void wm_base_ping(void *, struct xdg_wm_base *wm_base, uint32_t serial) {
@@ -292,6 +314,12 @@ int main() {
     goto cleanup;
   }
 
+  if (xdg_toplevel_add_listener(state.xdg_toplevel, &xdg_toplevel_listener,
+                                &state) < 0) {
+    fprintf(stderr, "Failed to add xdg_toplevel listener.\n");
+    goto cleanup;
+  }
+
   xdg_toplevel_set_title(state.xdg_toplevel, "flamebuffer");
 
   wl_surface_commit(state.wl_surface);
@@ -299,9 +327,10 @@ int main() {
   struct wl_callback *cb = wl_surface_frame(state.wl_surface);
   wl_callback_add_listener(cb, &wl_surface_frame_listener, &state);
 
+  state.is_running = true;
   state.start_ms = get_ticks_ms();
 
-  while (wl_display_dispatch(state.wl_display) != -1) {
+  while (state.is_running && wl_display_dispatch(state.wl_display) != -1) {
     /* This space deliberately left blank */
   }
 
