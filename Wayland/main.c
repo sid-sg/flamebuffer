@@ -5,6 +5,7 @@
 #include "shm.h"
 #include "xdg-shell-client-protocol.h"
 
+#include <linux/input-event-codes.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -37,15 +38,18 @@ struct client_state {
   struct wl_compositor *wl_compositor;
   struct wl_shm *wl_shm;
   struct xdg_wm_base *xdg_wm_base;
+  struct wl_seat *wl_seat;
 
   /* Objects */
   struct wl_surface *wl_surface;
   struct xdg_surface *xdg_surface;
   struct xdg_toplevel *xdg_toplevel;
+  struct wl_pointer *wl_pointer;
 
   /* Other */
   uint64_t start_ms;
   bool is_running;
+  uint32_t pointer_serial;
 };
 
 static void wl_buffer_release(void *data, struct wl_buffer *wl_buffer) {
@@ -170,6 +174,74 @@ static const struct xdg_wm_base_listener wm_base_listener = {
     .ping = wm_base_ping,
 };
 
+static void wl_pointer_enter(void *, struct wl_pointer *, uint32_t,
+                             struct wl_surface *, wl_fixed_t, wl_fixed_t) {}
+
+static void wl_pointer_leave(void *, struct wl_pointer *, uint32_t,
+                             struct wl_surface *) {}
+
+static void wl_pointer_motion(void *, struct wl_pointer *, uint32_t, wl_fixed_t,
+                              wl_fixed_t) {}
+
+static void wl_pointer_button(void *data, struct wl_pointer *, uint32_t serial,
+                              uint32_t, uint32_t button, uint32_t state) {
+
+  struct client_state *client_state = data;
+  if (button == BTN_LEFT && state == WL_POINTER_BUTTON_STATE_PRESSED) {
+
+    xdg_toplevel_move(client_state->xdg_toplevel, client_state->wl_seat,
+                      serial);
+  }
+}
+
+static void wl_pointer_axis(void *, struct wl_pointer *, uint32_t, uint32_t,
+                            wl_fixed_t) {}
+
+static void wl_pointer_axis_source(void *, struct wl_pointer *, uint32_t) {}
+
+static void wl_pointer_axis_stop(void *, struct wl_pointer *, uint32_t,
+                                 uint32_t) {}
+
+static void wl_pointer_axis_discrete(void *, struct wl_pointer *, uint32_t,
+                                     int32_t) {}
+
+static void wl_pointer_frame(void *, struct wl_pointer *) {}
+
+static const struct wl_pointer_listener wl_pointer_listener = {
+    .enter = wl_pointer_enter,
+    .leave = wl_pointer_leave,
+    .motion = wl_pointer_motion,
+    .button = wl_pointer_button,
+    .axis = wl_pointer_axis,
+    .frame = wl_pointer_frame,
+    .axis_source = wl_pointer_axis_source,
+    .axis_stop = wl_pointer_axis_stop,
+    .axis_discrete = wl_pointer_axis_discrete,
+};
+
+static void wl_seat_capabilities(void *data, struct wl_seat *,
+                                 uint32_t capabilities) {
+
+  struct client_state *state = data;
+
+  bool have_pointer = capabilities & WL_SEAT_CAPABILITY_POINTER;
+
+  if (have_pointer && state->wl_pointer == nullptr) {
+    state->wl_pointer = wl_seat_get_pointer(state->wl_seat);
+    wl_pointer_add_listener(state->wl_pointer, &wl_pointer_listener, state);
+  } else if (!have_pointer && state->wl_pointer != nullptr) {
+    wl_pointer_release(state->wl_pointer);
+    state->wl_pointer = NULL;
+  }
+}
+
+static void wl_seat_name(void *, struct wl_seat *, const char *) {}
+
+static const struct wl_seat_listener wl_seat_listener = {
+    .capabilities = wl_seat_capabilities,
+    .name = wl_seat_name,
+};
+
 static const struct wl_callback_listener wl_surface_frame_listener;
 
 static void wl_surface_frame_done(void *data, struct wl_callback *cb,
@@ -214,7 +286,6 @@ static void registry_global(void *data, struct wl_registry *wl_registry,
   if (strcmp(interface, wl_compositor_interface.name) == 0) {
 
     constexpr uint32_t SUPPORTED_VERSION = 6;
-
     const uint32_t bind_version =
         version < SUPPORTED_VERSION ? version : SUPPORTED_VERSION;
 
@@ -224,7 +295,6 @@ static void registry_global(void *data, struct wl_registry *wl_registry,
   } else if (strcmp(interface, wl_shm_interface.name) == 0) {
 
     constexpr uint32_t SUPPORTED_VERSION = 2;
-
     const uint32_t bind_version =
         version < SUPPORTED_VERSION ? version : SUPPORTED_VERSION;
 
@@ -234,7 +304,6 @@ static void registry_global(void *data, struct wl_registry *wl_registry,
   } else if (strcmp(interface, xdg_wm_base_interface.name) == 0) {
 
     constexpr uint32_t SUPPORTED_VERSION = 7;
-
     const uint32_t bind_version =
         version < SUPPORTED_VERSION ? version : SUPPORTED_VERSION;
 
@@ -247,6 +316,16 @@ static void registry_global(void *data, struct wl_registry *wl_registry,
       xdg_wm_base_destroy(state->xdg_wm_base);
       state->xdg_wm_base = nullptr;
     }
+
+  } else if (strcmp(interface, wl_seat_interface.name) == 0) {
+
+    constexpr uint32_t SUPPORTED_VERSION = 10;
+    const uint32_t bind_version =
+        version < SUPPORTED_VERSION ? version : SUPPORTED_VERSION;
+
+    state->wl_seat =
+        wl_registry_bind(wl_registry, name, &wl_seat_interface, bind_version);
+    wl_seat_add_listener(state->wl_seat, &wl_seat_listener, state);
   }
 }
 
@@ -333,8 +412,6 @@ int main() {
   while (state.is_running && wl_display_dispatch(state.wl_display) != -1) {
     /* This space deliberately left blank */
   }
-
-  fprintf(stderr, "Wayland event dispatch failed.\n");
 
 cleanup:
   if (state.xdg_toplevel) {
